@@ -1,0 +1,26 @@
+# dependencies / build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# local database + secrets (never commit)
+.data/
+.env
+.env.*
+!.env.example
+
+# RESTRICTED source material — must never be committed (spec §3, §12)
+*.pdf
+*.xlsx
+*.xls
+gwv-restricted/
+restricted/
+**/source_images/
+**/inventory_restricted*.json
+**/image_manifest.json
+**/contact_sheet.html
+
+__pycache__/
+.DS_Store
