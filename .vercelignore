@@ -1,0 +1,12 @@
+# Never upload local data, secrets or restricted material to the host.
+.data/
+.env
+.env.*
+!.env.example
+.next/
+node_modules/
+*.pdf
+*.xlsx
+*.xls
+**/inventory_restricted*.json
+**/image_manifest.json
