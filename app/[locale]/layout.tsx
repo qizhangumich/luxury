@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { Amiri, Cormorant_Garamond, IBM_Plex_Sans_Arabic, Inter } from 'next/font/google';
+import { Amiri, Cormorant_Garamond, IBM_Plex_Sans_Arabic, Inter, Jost } from 'next/font/google';
 import '../globals.css';
 import { dictionaries, dir, isLocale, LOCALES } from '@/lib/i18n';
 import { Footer, Header } from '@/components/site';
 import { currentCustomer } from '@/lib/server/customer';
 import { env } from '@/lib/server/env';
 
-const cormorant = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-cormorant', display: 'swap' });
+const cormorant = Cormorant_Garamond({ subsets: ['latin'], weight: ['300', '400', '500'], variable: '--font-cormorant', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const jost = Jost({ subsets: ['latin'], weight: ['300', '400', '500'], variable: '--font-jost', display: 'swap' });
 const amiri = Amiri({ subsets: ['arabic'], weight: ['400', '700'], variable: '--font-amiri', display: 'swap' });
 const plexAr = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600'], variable: '--font-plex-ar', display: 'swap' });
 
@@ -29,17 +30,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-export const viewport: Viewport = { themeColor: '#12110f', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0b0a09', width: 'device-width', initialScale: 1 };
 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const me = await currentCustomer();
   return (
-    <html lang={locale} dir={dir(locale)} className={`${cormorant.variable} ${inter.variable} ${amiri.variable} ${plexAr.variable}`}>
+    <html lang={locale} dir={dir(locale)} className={`${cormorant.variable} ${inter.variable} ${jost.variable} ${amiri.variable} ${plexAr.variable}`}>
       <body>
         <a href="#main" className="chip" style={{ position: 'absolute', insetInlineStart: -9999 }}>Skip to content</a>
         {!env.isProduction && <div className="demo-banner" role="note">{dictionaries[locale].demoBanner}</div>}
+        <div className="announce">{dictionaries[locale].announce}</div>
         <Header locale={locale} signedIn={Boolean(me)} />
         <main id="main">{children}</main>
         <Footer locale={locale} />

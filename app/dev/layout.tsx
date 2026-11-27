@@ -12,7 +12,7 @@ export default function DevLayout({ children }: { children: React.ReactNode }) {
   if (env.isProduction) notFound();
   return (
     <html lang="en" className={inter.variable}>
-      <body>
+      <body className="theme-light">
         <div className="demo-banner">DEV TOOLS — local only, synthetic data only. This route returns 404 in production.</div>
         <main className="wrap" style={{ padding: '28px var(--gutter) 60px', maxWidth: 1100 }}>{children}</main>
       </body>

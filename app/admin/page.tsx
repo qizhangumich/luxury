@@ -133,7 +133,7 @@ async function ItemDetail({ me, item }: { me: Admin; item: string }) {
           <span className="kicker">Visual QA — original vs derivative</span>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
             <figure style={{ margin: 0 }}><img src={`/admin/media/${d.item_id}/source`} alt="Original from FM+336.pdf" style={{ width: '100%', background: '#fff', border: '1px solid var(--line)' }} /><figcaption className="small muted">Original (FM+336.pdf)</figcaption></figure>
-            <figure style={{ margin: 0 }}><img src={`/admin/media/${d.item_id}/thumb`} alt="Derivative" style={{ width: '100%', border: '1px solid var(--line)' }} /><figcaption className="small muted">Presentation derivative</figcaption></figure>
+            <figure style={{ margin: 0 }}><img src={`/admin/media/${d.item_id}/tile`} alt="Studio derivative" style={{ width: '100%', background: 'var(--tile)', border: '1px solid var(--line)' }} /><figcaption className="small muted">Studio derivative as published (background removed, framed). Check: dial, hands, numerals, case, gold tone, diamonds, logo, strap unchanged; no label or price visible.</figcaption></figure>
           </div>
           {d.image_flags.length > 0 && <p className="small">Flags: {d.image_flags.join(', ')}</p>}
           <p className="small muted">Approve only if the dial, hands, numerals, case, gems, logo and strap are identical. Ambiguous, shared or low-resolution images need real-world photography.</p>

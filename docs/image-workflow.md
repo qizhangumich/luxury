@@ -23,16 +23,34 @@ Spec §3. Script: `scripts/extract_pdf_images.py`.
 
 All other rows start as `image_qa = pending`. **Nothing is published without a human setting `image_qa = approved`** in the back office, where the original and the derivative are shown side by side.
 
-## Presentation derivatives (no generative edits)
+## Studio image pool (unified presentation, no generative edits)
 
-`derivatives/NNN/{tile 1200×1500, thumb 480×600, square 900×900}.webp`
+Script: `scripts/studio_images.py` (run after extraction; re-runs reuse cached masks).
 
-1. Trim **uniform** borders only (with a 3 % safety margin).
-2. Global auto-contrast (0.5 % clip) — a lighting adjustment, no local retouching.
-3. If the photo's own background is uniform on all four sides → "seamless studio" tile: canvas = that background colour; only the uniform background edge is feathered.
-   Otherwise → "framed" tile: the photo, uniformly scaled, on a blurred, darkened copy of itself with a hairline frame.
+Every watch is presented the same way: background removed, upright, same case size and position in a 4:5 frame, on one warm-black studio backdrop.
 
-The watch pixels are never generated, repainted or locally altered. AI-based relighting or background replacement may be added later only with the same QA gate and a per-image diff check; dial, numerals, hands, case, gold tone, diamonds, logo, strap and markings must remain identical.
+| Step | What happens | What it can never do |
+|---|---|---|
+| Segmentation | BiRefNet (`birefnet-general` via rembg, runs locally) predicts a soft foreground mask. Masks are cached by image hash. | It never runs a generative model; the mask only decides which original pixels are kept. |
+| Isolation | Thin connections such as hang-tag strings are split, and only the largest object is kept. A tag detector drops bright rectangular cards that border the background. Hairline leftovers far from the watch, such as a clear tag sleeve's outline or a looped string, are dropped even when the watch is the only solid object. | A dial is kept even when bright and rectangular, because it is enclosed by the case. |
+| Edge clean-up | Closed-form foreground estimation (pymatting) un-mixes edge pixels from the old backdrop (no green or grey halo). | It does not touch interior pixels. |
+| Straightening | An elongated, fully visible watch tilted 3–35° is rotated upright. The direction is verified so the result is vertical. | Rotation is the only geometric change. |
+| Light | One global levels stretch on the watch's luminance, applied identically to R, G and B (gain ≤ 1.25), then a global unsharp mask. | No white balance, no local retouching, and the gold tone is unchanged. |
+| Framing | Case width = 50 % of frame width, case centre at 47 % height. A strap cut off in the original dissolves into the frame edge. A tight crop of the case is fitted and flagged `partial_view`. | — |
+| Shadow | A soft shadow is derived from the watch's own silhouette. | — |
+
+Outputs per row: `tile.webp` / `thumb.webp` (RGBA cut-outs; the site draws the identical backdrop in CSS, `--tile`) and `square.webp` / `studio.webp` (opaque studio images for social cards, structured data and messaging).
+
+Automatic QA flags (written to `image_manifest.json` → `studio.flags` and carried into `image_flags` as `studio:*`):
+
+* `BLOCKING_label_or_qr_still_visible`: a QR code is still detected (e.g. a price tag sealed in a bag). The importer routes the row to `needs_photography`, so a person must inspect it. A detection counts only if it decodes, or if it is a near-square code (side ratio up to 1.15) inside a white quiet zone. The raw OpenCV detector also fires on dials, and on this catalogue it flagged 44 rows, of which 2 were real tags.
+* `hang_tag_removed_verify_no_label_text`: a tag was removed; check that no label text or price is left.
+* `irregular_outline_check_packaging_or_props`: the outline is irregular (plastic bag, cord, prop). Check it.
+* `partial_view_case_cropped_in_original`, `heavy_upscale_soft_detail`, `uncertain_mask_edges`, `secondary_object_removed`.
+
+The QA sheet `studio_sheet.html` (restricted) shows each original next to its studio image. The publication gate is unchanged: nothing is public until a person sets `image_qa = approved` after comparing the original and the derivative in the back office.
+
+Plastic sleeves physically covering a watch, and straps that the model leaves out on black-on-black photos, cannot be fixed without inventing pixels. Those rows need real photography; they are not repainted.
 
 ## What is never published
 

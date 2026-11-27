@@ -46,7 +46,7 @@ export default async function DailyDrop({ params }: { params: Promise<{ locale: 
             <h1 className="display" style={{ margin: '16px 0 18px' }}>{d.drop.title}</h1>
             {dropWatch ? (
               <>
-                <h2 className="display" style={{ fontSize: 28, color: '#efe9df' }}>{locale === 'ar' ? dropWatch.title_ar : dropWatch.title_en}</h2>
+                <h2 className="display" style={{ fontSize: 30, color: 'var(--gold-hi)' }}>{locale === 'ar' ? dropWatch.title_ar : dropWatch.title_en}</h2>
                 <p className="muted">{drop && fmt(drop.opens_at)} (GST)</p>
                 <div style={{ marginTop: 26 }}>
                   {!me && drop && drop.state !== 'sold' && drop.state !== 'closed' && <p className="lede">{d.drop.signInFirst}</p>}
@@ -65,7 +65,7 @@ export default async function DailyDrop({ params }: { params: Promise<{ locale: 
                 <p className="lede">{d.home.noDropBody}</p>
               </>
             )}
-            <div className="panel" style={{ marginTop: 32, background: 'transparent', borderColor: '#3a342b', color: '#d9d0c2' }}>
+            <div className="panel ghost" style={{ marginTop: 36 }}>
               <span className="kicker">{d.drop.rules}</span>
               <ol className="steps" style={{ marginTop: 14 }}>
                 {d.drop.rulesList.map((r) => <li key={r}><span>{r}</span></li>)}
@@ -79,7 +79,7 @@ export default async function DailyDrop({ params }: { params: Promise<{ locale: 
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="join">
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 32, alignItems: 'start' }}>
           {!me ? <JoinForm locale={locale} /> : (
             <div className="panel">

@@ -11,7 +11,7 @@ Built to the **MVP V5 security instruction**: confidential commercial data and *
 | Area | Where |
 |---|---|
 | Database: schemas, roles, RLS, PDZ, Drop locking, AI gateway, back-office APIs, grants | `supabase/migrations/0001…0007` |
-| PDF image extraction + provenance + presentation derivatives | `scripts/extract_pdf_images.py` → [docs/image-workflow.md](docs/image-workflow.md) |
+| PDF image extraction + provenance; unified studio image pool (background removal, framing, QA flags) | `scripts/extract_pdf_images.py`, `scripts/studio_images.py` → [docs/image-workflow.md](docs/image-workflow.md) |
 | Workbook import + PDF cross-check + code-key decoding | `scripts/import_inventory.py` |
 | Local seed (real API gates, synthetic customers) | `scripts/seed-local.ts` |
 | Website (EN/AR, RTL, GCC currencies) | `app/[locale]/…`: `/`, `/daily-drop`, `/watches`, `/watches/[slug]`, `/my-reservations`, `/how-it-works`, `/privacy` |
@@ -40,6 +40,10 @@ python -I scripts/extract_pdf_images.py --pdf "../FM+336.pdf" --out "../gwv-rest
 python -I scripts/import_inventory.py --workbook "../Franck_Muller_Master_Workbook_v4.xlsx" \
   --manifest "../gwv-restricted/images/image_manifest.json" \
   --out "../gwv-restricted/inventory/inventory_restricted.json"
+
+# 2b. Unified studio image pool: background removal, framing, QA flags (restricted output).
+#     Needs: pip install "rembg[cpu]" pymatting opencv-python; downloads BiRefNet weights (~970 MB) once.
+python -I scripts/studio_images.py --images "../gwv-restricted/images"
 
 # 3. Seed the local database. --demo N pushes N watches through the real publication gates
 #    with clearly-labelled LOCAL DEMO price evidence and creates a live Drop + synthetic members.

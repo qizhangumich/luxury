@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AED_PER_UNIT, CURRENCIES, RATES_AS_OF, formatMoney, type Currency } from '@/lib/currency';
@@ -136,4 +136,39 @@ export function LangSwitch({ locale, label }: { locale: 'en' | 'ar'; label: stri
   const path = (usePathname() ?? '').replace(/^\/(en|ar)/, '');
   const other = locale === 'en' ? 'ar' : 'en';
   return <Link className="chip" href={`/${other}${path}`} hrefLang={other} lang={other}>{label}</Link>;
+}
+
+/* --------------------------------------------------------------- tabbed horizontal rail (scroll-snap, no autoplay) */
+export function Rail({ groups, heading, prevLabel, nextLabel }: {
+  groups: Array<{ label: string; content: ReactNode }>; heading?: ReactNode; prevLabel: string; nextLabel: string;
+}) {
+  const [active, setActive] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const move = (dir: 1 | -1) => {
+    const el = track.current;
+    if (!el) return;
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    el.scrollBy({ left: dir * (rtl ? -1 : 1) * el.clientWidth * 0.9, behavior: 'smooth' });
+  };
+  useEffect(() => { track.current?.scrollTo({ left: 0 }); }, [active]);
+  const arrow = (d: string) => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>;
+  return (
+    <div className="rail">
+      <div className={`rail-head${heading ? '' : ' solo'}`}>
+        {heading ?? null}
+        <div className="rail-nav">
+          <button type="button" aria-label={prevLabel} onClick={() => move(-1)}>{arrow('M10 3 5 8l5 5')}</button>
+          <button type="button" aria-label={nextLabel} onClick={() => move(1)}>{arrow('M6 3l5 5-5 5')}</button>
+        </div>
+      </div>
+      {groups.length > 1 && (
+        <div className="tabs" role="tablist">
+          {groups.map((g, i) => (
+            <button key={g.label} role="tab" type="button" aria-selected={i === active} onClick={() => setActive(i)}>{g.label}</button>
+          ))}
+        </div>
+      )}
+      <div className="rail-track" ref={track} role={groups.length > 1 ? 'tabpanel' : undefined}>{groups[active]?.content}</div>
+    </div>
+  );
 }

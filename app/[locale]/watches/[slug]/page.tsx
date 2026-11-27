@@ -6,7 +6,7 @@ import { getWatchBySlug, recordEvent, todayDrop, upcomingDrops } from '@/lib/ser
 import { currentCustomer } from '@/lib/server/customer';
 import { env } from '@/lib/server/env';
 import { SPEC_GROUPS, SPEC_GROUP_LABELS, specLabel } from '@/lib/specs';
-import { EvidenceBlock, media } from '@/components/site';
+import { EvidenceBlock, media, shortTitle } from '@/components/site';
 import { Price } from '@/components/client';
 import { InquiryForm } from '@/components/forms';
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: locale === 'ar' ? w.title_ar : w.title_en,
     description: (locale === 'ar' ? w.description_ar : w.description_en).slice(0, 155),
     alternates: { canonical: `/${locale}/watches/${slug}`, languages: { en: `/en/watches/${slug}`, ar: `/ar/watches/${slug}` } },
-    openGraph: { images: [{ url: media(w.image_key, 'square'), width: 900, height: 900 }] },
+    openGraph: { images: [{ url: media(w.image_key, 'square'), width: 1200, height: 1200 }] },
   };
 }
 
@@ -58,71 +58,90 @@ export default async function WatchPage({ params }: { params: Promise<{ locale: 
     } : {}),
   };
 
+  const shipping = locale === 'ar'
+    ? 'تُشحن الساعات مؤمَّنة من هونغ كونغ، والمدة التقديرية نحو 7 أيام إلى دول الخليج حسب الجمارك والخدمات اللوجستية. نوضح الرسوم والضريبة قبل الدفع. إذا لم تطابق الساعة وصفها المؤكَّد، تواصل معنا خلال 7 أيام من التسليم.'
+    : 'Ships insured from Hong Kong; around 7 days to the GCC depending on customs and logistics. Duties and VAT are disclosed before payment. If a delivered watch does not match its confirmed description, contact us within 7 days of delivery.';
+
   return (
     <div className="wrap">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <nav className="small muted" style={{ paddingTop: 24 }}>
-        <Link href={`/${locale}/watches`}>{d.watches.title}</Link> / <span dir="ltr">{w.reference}</span>
+      <nav className="crumbs">
+        <Link href={`/${locale}`}>{d.nav.home}</Link> <span aria-hidden="true">/</span> <Link href={`/${locale}/watches`}>{d.watches.title}</Link> <span aria-hidden="true">/</span> <span dir="ltr">{w.reference}</span>
       </nav>
       <div className="pdp">
-        <div>
-          <div className="img"><img src={media(w.image_key, 'tile')} alt={locale === 'ar' ? w.title_ar : w.title_en} width={1200} height={1500} /></div>
-          <p className="small muted" style={{ marginTop: 10 }}>
-            {locale === 'ar' ? 'صورة حقيقية للقطعة من مصدر المخزون. تعديلات العرض تقتصر على القص والإضاءة والخلفية دون تغيير الساعة.' : 'Real photograph from the source inventory. Presentation edits are limited to crop, tone and background; the watch itself is unaltered.'}
-          </p>
+        <div className="gallery">
+          <div className="tile">
+            {liveDrop && <span className="badge solid">{d.drop.title}</span>}
+            <img src={media(w.image_key, 'tile')} alt={locale === 'ar' ? w.title_ar : w.title_en} width={1200} height={1500} />
+          </div>
+          <p className="small muted" style={{ marginTop: 12 }}>{d.ui.photoNote}</p>
         </div>
-        <div style={{ display: 'grid', gap: 24, alignContent: 'start' }}>
+        <div style={{ display: 'grid', gap: 26, alignContent: 'start' }}>
           <div>
             <span className="kicker">{w.collection ?? 'Franck Muller'}</span>
-            <h1 className="display" style={{ fontSize: 'clamp(30px,3.6vw,46px)', margin: '10px 0' }}>{locale === 'ar' ? w.title_ar : w.title_en}</h1>
-            <p className="muted num" dir="ltr" style={{ textAlign: locale === 'ar' ? 'right' : 'left', margin: 0 }}>{d.watches.reference} {w.reference}</p>
+            <h1>{shortTitle(w, locale)}</h1>
+            <p className="muted num" dir="ltr" style={{ textAlign: locale === 'ar' ? 'right' : 'left', margin: 0, letterSpacing: '.06em' }}>{d.watches.reference} {w.reference}</p>
           </div>
 
-          <div className="panel">
+          <div className="buybox">
             {liveDrop && offer ? (
               <>
-                <span className="kicker">{d.drop.title}</span>
-                <div style={{ display: 'flex', gap: 24, alignItems: 'end', flexWrap: 'wrap', marginTop: 8 }}>
+                <span className={`state-pill ${liveDrop.state}`}>{d.drop.state[liveDrop.state]}</span>
+                <div style={{ display: 'flex', gap: 24, alignItems: 'end', flexWrap: 'wrap' }}>
                   <Price aed={Number(offer.price)} locale={locale} className="price-big" />
-                  <span className="muted"><Price aed={Number(offer.reference_price_aed)} locale={locale} strike /> {d.drop.reference}</span>
+                  <span className="muted"><Price aed={Number(offer.reference_price_aed)} locale={locale} strike /> <span className="small">{d.drop.reference}</span></span>
                 </div>
-                <p className="small muted">{d.drop.evidence}: <a href={offer.reference_evidence_url} target="_blank" rel="noopener noreferrer nofollow" style={{ textDecoration: 'underline' }}>{offer.reference_evidence_label}</a></p>
-                <Link href={`/${locale}/daily-drop`} className="btn gold">{d.drop.claim}</Link>
+                <p className="small muted" style={{ margin: 0 }}>{d.drop.evidence}: <a href={offer.reference_evidence_url} target="_blank" rel="noopener noreferrer nofollow" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{offer.reference_evidence_label}</a></p>
+                <Link href={`/${locale}/daily-drop`} className="btn solid block">{d.drop.claim}</Link>
               </>
             ) : (
               <>
-                <strong>{w.is_available ? d.watches.priceOnRequest : d.watches.sold}</strong>
+                <span className="kicker" style={{ color: w.is_available ? 'var(--gold)' : 'var(--muted)' }}>{w.is_available ? d.watches.available : d.watches.sold}</span>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 26, lineHeight: 1.2 }}>{w.is_available ? d.watches.priceOnRequest : d.watches.sold}</span>
                 {scheduled && w.is_available && (
-                  <p className="small muted" style={{ marginBottom: 0 }}>
+                  <p className="small muted" style={{ margin: 0 }}>
                     {d.watches.inDrop} {new Date(scheduled).toLocaleString(locale === 'ar' ? 'ar-AE' : 'en-AE', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (GST)
                   </p>
                 )}
+                {w.is_available && <a href="#inquire" className="btn block">{d.watches.inquire}</a>}
               </>
             )}
           </div>
 
-          <p style={{ margin: 0 }}>{locale === 'ar' ? w.description_ar : w.description_en}</p>
-
           <div>
-            <h2 className="kicker" style={{ marginBottom: 12 }}>{d.watches.specs}</h2>
-            <dl className="specs">
-              <dt>{d.watches.reference}</dt><dd className="num" dir="ltr" style={{ textAlign: locale === 'ar' ? 'right' : 'left' }}>{w.reference}</dd>
-              {SPEC_GROUPS.map((g) => {
-                const vals = w.specs[g] ?? [];
-                return vals.length ? [
-                  <dt key={`${g}t`}>{SPEC_GROUP_LABELS[g][locale]}</dt>,
-                  <dd key={`${g}d`}>{vals.map((v) => specLabel(g, v, locale)).join(locale === 'ar' ? '، ' : ', ')}</dd>,
-                ] : null;
-              })}
-            </dl>
+            <details className="acc" open>
+              <summary>{d.ui.description}</summary>
+              <div className="acc-body"><p style={{ margin: 0 }}>{locale === 'ar' ? w.description_ar : w.description_en}</p></div>
+            </details>
+            <details className="acc" open>
+              <summary>{d.watches.specs}</summary>
+              <div className="acc-body">
+                <dl className="specs">
+                  <dt>{d.watches.reference}</dt><dd className="num" dir="ltr" style={{ textAlign: locale === 'ar' ? 'right' : 'left' }}>{w.reference}</dd>
+                  {SPEC_GROUPS.map((g) => {
+                    const vals = w.specs[g] ?? [];
+                    return vals.length ? [
+                      <dt key={`${g}t`}>{SPEC_GROUP_LABELS[g][locale]}</dt>,
+                      <dd key={`${g}d`}>{vals.map((v) => specLabel(g, v, locale)).join(locale === 'ar' ? '، ' : ', ')}</dd>,
+                    ] : null;
+                  })}
+                </dl>
+              </div>
+            </details>
+            <details className="acc">
+              <summary>{d.watches.verification}</summary>
+              <div className="acc-body"><EvidenceBlock w={w} locale={locale} bare /></div>
+            </details>
+            <details className="acc">
+              <summary>{d.ui.shipping}</summary>
+              <div className="acc-body"><p style={{ margin: 0 }}>{shipping}</p></div>
+            </details>
           </div>
 
-          <EvidenceBlock w={w} locale={locale} />
-
           {w.is_available && (
-            <div className="panel">
+            <div className="panel" id="inquire">
               {me ? <InquiryForm locale={locale} publicWatchId={w.public_watch_id} /> : (
-                <p style={{ margin: 0 }}>{d.drop.signInFirst} <Link href={`/${locale}/daily-drop`} style={{ textDecoration: 'underline' }}>{d.nav.drop}</Link></p>
+                <p style={{ margin: 0 }}>{d.drop.signInFirst} <Link href={`/${locale}/daily-drop#join`} style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{d.nav.drop}</Link></p>
               )}
             </div>
           )}

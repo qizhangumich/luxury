@@ -43,42 +43,64 @@ export default async function Watches({ params, searchParams }: {
     return `/${locale}/watches${s ? `?${s}` : ''}`;
   };
 
+  const chosen: Array<[string, string]> = [
+    ...(f.collection ? [[f.collection, q({ collection: undefined })] as [string, string]] : []),
+    ...(f.material ? [[specLabel('material', f.material, locale), q({ material: undefined })] as [string, string]] : []),
+    ...(f.movement ? [[specLabel('movement', f.movement, locale), q({ movement: undefined })] as [string, string]] : []),
+  ];
+
   return (
-    <section className="section">
-      <div className="wrap">
-        <div className="section-head">
-          <div>
-            <span className="kicker">{d.brand}</span>
-            <h1 className="display">{d.watches.title}</h1>
-            <p className="lede">{d.watches.intro}</p>
+    <>
+      <header className="page-title wrap">
+        <span className="kicker">{d.brand}</span>
+        <h1 className="display" style={{ marginTop: 14 }}>{d.watches.title}</h1>
+        <p className="lede">{d.watches.intro}</p>
+      </header>
+      <section className="wrap" style={{ paddingBottom: 'clamp(56px, 7vw, 100px)' }}>
+        <div className="filterbar">
+          <div className="group">
+            <details className="dd">
+              <summary>{d.watches.filters.collection}</summary>
+              <div className="menu">
+                <Link href={q({ collection: undefined })} aria-current={!f.collection ? 'true' : undefined}>{d.watches.filters.all}</Link>
+                {colls.map((c) => (
+                  <Link key={c.collection} href={q({ collection: c.collection })} aria-current={f.collection === c.collection ? 'true' : undefined}>
+                    <span>{c.collection}</span><span className="muted">{c.n}</span>
+                  </Link>
+                ))}
+              </div>
+            </details>
+            <details className="dd">
+              <summary>{d.watches.filters.material}</summary>
+              <div className="menu">
+                {MATERIALS.map((m) => (
+                  <Link key={m} href={q({ material: f.material === m ? undefined : m })} aria-current={f.material === m ? 'true' : undefined}>{specLabel('material', m, locale)}</Link>
+                ))}
+              </div>
+            </details>
+            <details className="dd">
+              <summary>{d.watches.filters.movement}</summary>
+              <div className="menu">
+                {MOVEMENTS.map((m) => (
+                  <Link key={m} href={q({ movement: f.movement === m ? undefined : m })} aria-current={f.movement === m ? 'true' : undefined}>{specLabel('movement', m, locale)}</Link>
+                ))}
+              </div>
+            </details>
           </div>
+          <span className="small muted num">{watches.length} {d.ui.pieces}</span>
         </div>
-        <nav className="filters" aria-label={d.watches.filters.collection}>
-          <Link href={q({ collection: undefined })} aria-current={!f.collection ? 'true' : undefined}>{d.watches.filters.all}</Link>
-          {colls.map((c) => (
-            <Link key={c.collection} href={q({ collection: c.collection })} aria-current={f.collection === c.collection ? 'true' : undefined}>
-              {c.collection} <span className="muted">({c.n})</span>
-            </Link>
-          ))}
-        </nav>
-        <nav className="filters" aria-label={d.watches.filters.material}>
-          {MATERIALS.map((m) => (
-            <Link key={m} href={q({ material: f.material === m ? undefined : m })} aria-current={f.material === m ? 'true' : undefined}>
-              {specLabel('material', m, locale)}
-            </Link>
-          ))}
-          {MOVEMENTS.map((m) => (
-            <Link key={m} href={q({ movement: f.movement === m ? undefined : m })} aria-current={f.movement === m ? 'true' : undefined}>
-              {specLabel('movement', m, locale)}
-            </Link>
-          ))}
-        </nav>
+        {chosen.length > 0 && (
+          <div className="active-filters">
+            {chosen.map(([label, href]) => <Link key={label} href={href} className="tag gold">{label} ×</Link>)}
+            <Link href={`/${locale}/watches`} className="tag">{d.ui.allFilters}</Link>
+          </div>
+        )}
         {watches.length === 0 ? (
           <p className="panel">{d.watches.empty}</p>
         ) : (
           <div className="grid">{watches.map((w) => <WatchCard key={w.public_watch_id} w={w} locale={locale} />)}</div>
         )}
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

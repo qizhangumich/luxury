@@ -88,6 +88,22 @@ CODE_INDEX = {code: (kind, value) for kind, table in CODES.items() for code, val
 MATERIAL_SUFFIX = re.compile(r"^(?P<prefix>[A-Z0-9]*?)(?P<mat>3N|5N|WG|PT|AC|TT|NR)$")
 
 
+def image_flags(pdf: dict | None) -> list[str]:
+    """Extraction flags + studio-pipeline flags. A BLOCKING studio flag (a label or
+    QR code may still be visible) routes the row to 'needs_photography' through the
+    same gate as needs_real_world_photography; a person must review before approval."""
+    if not pdf:
+        return ["no_pdf_row"]
+    flags = list(pdf.get("flags", []))
+    for f in (pdf.get("studio") or {}).get("flags", []):
+        tagged = f"studio:{f}"
+        if tagged not in flags:
+            flags.append(tagged)
+        if f.startswith("BLOCKING_") and "needs_real_world_photography" not in flags:
+            flags.append("needs_real_world_photography")
+    return flags
+
+
 def decode_reference(ref: str) -> dict:
     """Interpret tokens strictly against the code key. Unknown or ambiguous
     tokens are kept verbatim in `undecoded` rather than guessed."""
@@ -199,7 +215,7 @@ def main() -> int:
             # --- image provenance (FM+336.pdf) ---
             "source_pdf_page": pdf and pdf["source_pdf_page"],
             "image": pdf and pdf.get("image"),
-            "image_flags": pdf["flags"] if pdf else ["no_pdf_row"],
+            "image_flags": image_flags(pdf),
             "image_derivatives": pdf and pdf.get("derivatives"),
         })
 

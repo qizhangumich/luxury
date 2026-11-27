@@ -6,6 +6,8 @@ import { Countdown, CurrencySelect, LangSwitch, MenuToggle, NavLinks, Price } fr
 
 export const media = (key: string, variant: 'tile' | 'thumb' | 'square' = 'tile') => `/api/media/${key}/${variant}`;
 
+export const shortTitle = (w: PublicWatch, locale: Locale) => (locale === 'ar' ? w.title_ar : w.title_en).split('—')[0].trim();
+
 export function Header({ locale, signedIn }: { locale: Locale; signedIn: boolean }) {
   const d = dictionaries[locale];
   const links: Array<[string, string]> = [
@@ -15,6 +17,7 @@ export function Header({ locale, signedIn }: { locale: Locale; signedIn: boolean
   return (
     <header className="header">
       <div className="wrap">
+        <MenuToggle label={locale === 'ar' ? 'القائمة' : 'Menu'} />
         <Link href={`/${locale}`} className="logo" aria-label={d.brand}>
           <b>GULF WATCH VAULT</b>
           <span>{locale === 'ar' ? 'نادي الساعات الخاص' : 'Private Watch Club'}</span>
@@ -25,7 +28,6 @@ export function Header({ locale, signedIn }: { locale: Locale; signedIn: boolean
         <div className="header-tools">
           <CurrencySelect label={locale === 'ar' ? 'العملة' : 'Currency'} />
           <LangSwitch locale={locale} label={d.langSwitch} />
-          <MenuToggle label={locale === 'ar' ? 'القائمة' : 'Menu'} />
         </div>
       </div>
     </header>
@@ -35,24 +37,50 @@ export function Header({ locale, signedIn }: { locale: Locale; signedIn: boolean
 export function Footer({ locale }: { locale: Locale }) {
   const d = dictionaries[locale];
   return (
-    <footer className="footer">
-      <div className="wrap">
-        <div>
-          <div className="logo" style={{ color: '#efe9df' }}><b>GULF WATCH VAULT</b><span>{d.tagline}</span></div>
-          <p style={{ marginTop: 16 }}>{d.footer.shipping}</p>
+    <>
+      <section className="signup">
+        <div className="wrap">
+          <span className="kicker">{d.ui.signupKicker}</span>
+          <h2 className="display" style={{ marginTop: 16 }}>{d.ui.signupTitle}</h2>
+          <p className="lede">{d.ui.signupBody}</p>
+          <Link href={`/${locale}/daily-drop#join`} className="btn">{d.ui.signupCta}</Link>
         </div>
-        <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
-          <Link href={`/${locale}/daily-drop`}>{d.nav.drop}</Link>
-          <Link href={`/${locale}/watches`}>{d.nav.watches}</Link>
-          <Link href={`/${locale}/how-it-works`}>{d.nav.how}</Link>
+      </section>
+      <footer className="footer">
+        <div className="wrap">
+          <div className="cols">
+            <div>
+              <div className="logo" style={{ alignItems: 'flex-start' }}><b>GULF WATCH VAULT</b><span>{locale === 'ar' ? 'نادي الساعات الخاص' : 'Private Watch Club'}</span></div>
+              <p style={{ marginTop: 20, maxWidth: '34ch' }}>{d.footer.shipping}</p>
+            </div>
+            <div>
+              <h4>{d.ui.footExplore}</h4>
+              <nav>
+                <Link href={`/${locale}/daily-drop`}>{d.nav.drop}</Link>
+                <Link href={`/${locale}/watches`}>{d.nav.watches}</Link>
+              </nav>
+            </div>
+            <div>
+              <h4>{d.ui.footCare}</h4>
+              <nav>
+                <Link href={`/${locale}/how-it-works`}>{d.nav.how}</Link>
+                <Link href={`/${locale}/my-reservations`}>{d.nav.mine}</Link>
+              </nav>
+            </div>
+            <div>
+              <h4>{d.ui.footLegal}</h4>
+              <nav>
+                <Link href={`/${locale}/privacy`}>{d.footer.rights}</Link>
+              </nav>
+            </div>
+          </div>
+          <div className="legal">
+            <span>{d.independent} Franck Muller® is a trademark of its owner.</span>
+            <span>© {new Date().getFullYear()} Gulf Watch Vault</span>
+          </div>
         </div>
-        <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
-          <Link href={`/${locale}/privacy`}>{d.footer.rights}</Link>
-          <Link href={`/${locale}/my-reservations`}>{d.nav.mine}</Link>
-        </div>
-        <p className="legal">{d.independent} Franck Muller® is a trademark of its owner. © {new Date().getFullYear()} Gulf Watch Vault.</p>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 }
 
@@ -61,67 +89,72 @@ export function WatchCard({ w, locale, badge }: { w: PublicWatch; locale: Locale
   const mats = (w.specs.material ?? []).map((m) => specLabel('material', m, locale)).join(' · ');
   return (
     <Link href={`/${locale}/watches/${w.slug}`} className="card">
-      <div className="img"><img src={media(w.image_key, 'tile')} alt={locale === 'ar' ? w.title_ar : w.title_en} loading="lazy" width={1200} height={1500} /></div>
+      <div className="tile">
+        {badge ? <span className="badge">{badge}</span> : !w.is_available && <span className="badge">{d.sold}</span>}
+        <img src={media(w.image_key, 'tile')} alt={locale === 'ar' ? w.title_ar : w.title_en} loading="lazy" width={1200} height={1500} />
+      </div>
       <div className="body">
-        <span className="kicker">{w.collection ?? 'Franck Muller'}</span>
-        <span className="title">{locale === 'ar' ? w.title_ar.split('—')[0] : w.title_en.split('—')[0]}</span>
+        <span className="title"><span className="coll">{w.collection ?? 'Franck Muller'}</span>{shortTitle(w, locale)}</span>
         <span className="ref num" dir="ltr" style={{ textAlign: locale === 'ar' ? 'right' : 'left' }}>{d.reference} {w.reference}</span>
-        {mats && <span className="small muted">{mats}</span>}
-        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-          <span className={`tag ${w.is_available ? 'gold' : 'muted'}`}>{w.is_available ? d.available : d.sold}</span>
-          {badge && <span className="tag">{badge}</span>}
-        </span>
+        {mats && <span className="meta">{mats}</span>}
       </div>
     </Link>
   );
 }
 
-export function DropHero({ drop, watch, locale }: { drop: DropInfo; watch: PublicWatch; locale: Locale }) {
+const UNITS: Record<Locale, [string, string, string]> = { en: ['hours', 'min', 'sec'], ar: ['ساعة', 'دقيقة', 'ثانية'] };
+
+/** Drop status, real countdown and evidenced prices: shared by the home hero and the Drop page. */
+export function DropFacts({ drop, locale, align = 'center' }: { drop: DropInfo; locale: Locale; align?: 'center' | 'start' }) {
   const d = dictionaries[locale];
   const live = drop.state === 'open' || drop.state === 'on_hold';
   const target = drop.state === 'scheduled' ? drop.opens_at : drop.closes_at;
   const pct = Math.round((Number(drop.offer_price) / Number(drop.reference_price_aed)) * 100);
-  const units: [string, string, string] = locale === 'ar' ? ['ساعة', 'دقيقة', 'ثانية'] : ['hours', 'min', 'sec'];
   return (
-    <div className="drop-card">
-      <Link href={`/${locale}/watches/${watch.slug}`} className="img" style={{ display: 'block' }}>
-        <img src={media(watch.image_key, 'tile')} alt={locale === 'ar' ? watch.title_ar : watch.title_en} width={1200} height={1500} />
-      </Link>
-      <div className="drop-meta">
-        <span className={`state-pill ${drop.state}`}>{d.drop.state[drop.state]}</span>
-        {(live || drop.state === 'scheduled') && (
-          <div>
-            <div className="muted small" style={{ marginBottom: 6 }}>{drop.state === 'scheduled' ? d.drop.opensIn : d.drop.closesIn}</div>
-            <Countdown target={target} labels={units} />
-          </div>
-        )}
-      </div>
-      <hr className="rule" style={{ background: '#3a342b', margin: '18px 0' }} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'end' }}>
-        <div>
-          <div className="muted small">{d.drop.dropPrice}</div>
+    <div style={{ display: 'grid', gap: 18, justifyItems: align }}>
+      <span className={`state-pill ${drop.state}`}>{d.drop.state[drop.state]}</span>
+      {(live || drop.state === 'scheduled') && (
+        <div style={{ display: 'grid', gap: 10, justifyItems: align }}>
+          <span className="small muted">{drop.state === 'scheduled' ? d.drop.opensIn : d.drop.closesIn}</span>
+          <Countdown target={target} labels={UNITS[locale]} />
+        </div>
+      )}
+      <div style={{ display: 'flex', gap: 28, alignItems: 'end', flexWrap: 'wrap', justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
+        <div style={{ display: 'grid', gap: 8, justifyItems: align }}>
+          <span className="kicker" style={{ color: 'var(--muted)' }}>{d.drop.dropPrice}</span>
           <Price aed={Number(drop.offer_price)} locale={locale} className="price-big" />
         </div>
-        <div style={{ textAlign: 'end' }}>
-          <div className="muted small">{d.drop.reference}</div>
+        <div style={{ display: 'grid', gap: 8, justifyItems: align }}>
+          <span className="kicker" style={{ color: 'var(--muted)' }}>{d.drop.reference}</span>
           <Price aed={Number(drop.reference_price_aed)} locale={locale} strike />
-          <div className="small muted">{pct}% {d.drop.saving}</div>
+          <span className="small muted">{pct}% {d.drop.saving}</span>
         </div>
       </div>
-      <p className="small muted" style={{ marginBottom: 0 }}>
-        {d.drop.evidence}: <a href={drop.reference_evidence_url} rel="noopener noreferrer nofollow" target="_blank" style={{ textDecoration: 'underline' }}>{drop.reference_evidence_label}</a>
+      <p className="small muted" style={{ margin: 0, textAlign: align === 'center' ? 'center' : 'start' }}>
+        {d.drop.evidence}: <a href={drop.reference_evidence_url} rel="noopener noreferrer nofollow" target="_blank" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{drop.reference_evidence_label}</a>
       </p>
     </div>
   );
 }
 
-export function EvidenceBlock({ w, locale }: { w: PublicWatch; locale: Locale }) {
+export function DropHero({ drop, watch, locale }: { drop: DropInfo; watch: PublicWatch; locale: Locale }) {
+  return (
+    <div className="drop-card">
+      <Link href={`/${locale}/watches/${watch.slug}`} className="tile" style={{ display: 'block' }}>
+        <img src={media(watch.image_key, 'tile')} alt={locale === 'ar' ? watch.title_ar : watch.title_en} width={1200} height={1500} />
+      </Link>
+      <div className="inner"><DropFacts drop={drop} locale={locale} align="start" /></div>
+    </div>
+  );
+}
+
+export function EvidenceBlock({ w, locale, bare }: { w: PublicWatch; locale: Locale; bare?: boolean }) {
   const d = dictionaries[locale].watches;
   const tier = EVIDENCE_TIER_LABEL[w.evidence_tier] ?? EVIDENCE_TIER_LABEL.D;
   return (
-    <div className="panel" style={{ display: 'grid', gap: 8 }}>
-      <span className="kicker">{d.verification}</span>
-      <strong>{tier[locale]}</strong>
+    <div className={bare ? undefined : 'panel'} style={{ display: 'grid', gap: 8 }}>
+      {!bare && <span className="kicker">{d.verification}</span>}
+      <strong style={{ color: 'var(--text)' }}>{tier[locale]}</strong>
       <span className="small muted">{locale === 'ar' ? w.evidence_summary_ar : w.evidence_summary_en}</span>
       {w.collection_confidence !== 'confirmed' && <span className="small muted">{d.collectionTentative}</span>}
       <span className="small muted">{d.codeBasis}</span>

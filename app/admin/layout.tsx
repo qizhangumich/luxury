@@ -21,9 +21,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ];
   return (
     <html lang="en" dir="ltr" className={`${cormorant.variable} ${inter.variable}`}>
-      <body style={{ background: '#f2efe9' }}>
+      <body className="theme-light">
         <header className="header" style={{ background: '#12110f', color: '#efe9df', borderColor: '#2c2822' }}>
-          <div className="wrap" style={{ maxWidth: 1400, height: 'auto', minHeight: 68, flexWrap: 'wrap', rowGap: 6, padding: '10px var(--gutter)' }}>
+          <div className="wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 1400, height: 'auto', minHeight: 68, flexWrap: 'wrap', rowGap: 6, padding: '10px var(--gutter)' }}>
             <Link href="/admin" className="logo"><b>GWV BACK OFFICE</b><span>Restricted · audited</span></Link>
             {me && (
               <nav className="nav" style={{ display: 'flex', flexWrap: 'wrap' }}>
