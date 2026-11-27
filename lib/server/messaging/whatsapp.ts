@@ -17,7 +17,7 @@ export interface DevOutboxItem { at: string; toMasked: string; template?: string
 const g = globalThis as unknown as { __gwvOutbox?: DevOutboxItem[] };
 /** Non-production only: in-memory outbox so flows can be demonstrated without a WhatsApp account. */
 export function devOutbox(): DevOutboxItem[] {
-  if (env.isProduction) return [];
+  if (env.isHosted) return [];
   return (g.__gwvOutbox ??= []);
 }
 

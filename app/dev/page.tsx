@@ -20,7 +20,7 @@ const g = globalThis as unknown as { __gwvSim?: Array<{ from: string; text: stri
 
 async function signInAs(f: FormData) {
   'use server';
-  if (env.isProduction) notFound();
+  if (env.isHosted) notFound();
   const phone = String(f.get('phone'));
   if (!SYNTHETIC.some(([p]) => p === phone)) notFound();
   const { token, hash } = newToken();
@@ -36,7 +36,7 @@ async function signInAs(f: FormData) {
 
 async function simulate(f: FormData) {
   'use server';
-  if (env.isProduction) notFound();
+  if (env.isHosted) notFound();
   const phone = String(f.get('phone'));
   if (!SYNTHETIC.some(([p]) => p === phone)) notFound();
   const text = String(f.get('text') ?? '').slice(0, 1000);
@@ -46,7 +46,7 @@ async function simulate(f: FormData) {
 }
 
 export default async function DevPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  if (env.isProduction) notFound();
+  if (env.isHosted) notFound();
   const { msg } = await searchParams;
   const sim = g.__gwvSim ?? [];
   return (

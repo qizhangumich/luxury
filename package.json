@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:seed": "tsx --conditions=react-server scripts/seed-local.ts",
+    "db:seed:preview": "tsx --conditions=react-server scripts/seed-preview.ts",
     "check:restricted": "node scripts/check-no-restricted.mjs",
     "dev:totp": "tsx --conditions=react-server scripts/dev-totp.ts"
   },

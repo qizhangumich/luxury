@@ -34,7 +34,7 @@ export function ipAllowed(ip: string, max = 10, windowMs = 15 * 60_000): boolean
 
 export type StartResult =
   | { ok: true; challengeId: string; devCode?: string }
-  | { ok: false; error: 'phone' | 'name' | 'terms' | 'rate_limited' | 'generic' };
+  | { ok: false; error: 'phone' | 'name' | 'terms' | 'rate_limited' | 'generic' | 'preview_closed' };
 
 export async function startRegistration(raw: unknown, ip: string): Promise<StartResult> {
   if (!ipAllowed(ip)) return { ok: false, error: 'rate_limited' };
@@ -43,6 +43,8 @@ export async function startRegistration(raw: unknown, ip: string): Promise<Start
     const field = p.error.issues[0]?.path[0];
     return { ok: false, error: field === 'terms' ? 'terms' : field === 'name' ? 'name' : 'phone' };
   }
+  // Private preview: never collect real phone numbers or names (synthetic data only outside production).
+  if (env.isPreview) return { ok: false, error: 'preview_closed' };
   const e164 = toE164(p.data.phone, p.data.region as never);
   if (!e164) return { ok: false, error: 'phone' };
   // a name containing digits/emails is rejected rather than stored
@@ -63,8 +65,8 @@ export async function startRegistration(raw: unknown, ip: string): Promise<Start
       : 'Your Gulf Watch Vault verification code is {{code}}.';
     await sendTemplate(e164, 'otp_code', p.data.language, { code }, body);
     log.info('registration_started', { challenge: challengeId });
-    // Only when WhatsApp is not configured AND not production: show the code on screen for local testing.
-    return { ok: true, challengeId, devCode: !env.isProduction && isDevMessagingStub() ? code : undefined };
+    // Only when WhatsApp is not configured AND running locally: show the code on screen for testing.
+    return { ok: true, challengeId, devCode: !env.isHosted && isDevMessagingStub() ? code : undefined };
   } catch (e) {
     const pe = publicError(e);
     log.error('registration_failed', e);

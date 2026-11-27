@@ -6,13 +6,23 @@ import path from 'node:path';
  * production: a secret manager / KMS-backed env, never the repo). Nothing in
  * this module may be imported by client components.
  */
+const stage = process.env.GWV_ENV === 'production' ? 'production' : process.env.GWV_ENV === 'preview' ? 'preview' : 'local';
+
 export const env = {
-  isProduction: process.env.GWV_ENV === 'production',
+  /** 'local' (dev/test), 'preview' (hosted, password-protected, demo data only) or 'production'. */
+  stage: stage as 'local' | 'preview' | 'production',
+  isProduction: stage === 'production',
+  /** Private hosted preview: synthetic data, customer sign-up closed, behind PREVIEW_PASSWORD. */
+  isPreview: stage === 'preview',
+  /** Any hosted stage: real keys required, dev tools and on-screen codes disabled, secure cookies. */
+  isHosted: stage !== 'local',
   /** 'pglite' for local/dev/test, 'postgres' for Supabase/Postgres deployments */
   dbDriver: (process.env.GWV_DB_DRIVER ?? 'pglite') as 'pglite' | 'postgres',
   pgliteDir: process.env.GWV_PGLITE_DIR ?? path.resolve(process.cwd(), '.data/pglite'),
   /** Restricted directory holding approved-only derivatives (outside the web root). */
   mediaRoot: process.env.GWV_MEDIA_ROOT ?? path.resolve(process.cwd(), '../gwv-restricted/images'),
+  /** Hosted: public bucket holding ONLY approved derivatives of published watches, as <image_key>/<variant>.webp. */
+  mediaBaseUrl: process.env.GWV_MEDIA_BASE_URL?.replace(/\/+$/, ''),
   siteUrl: process.env.GWV_SITE_URL ?? 'http://localhost:3000',
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN,
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
@@ -30,7 +40,7 @@ export function key(name: 'PII_ENC_KEY' | 'PII_LOOKUP_KEY' | 'OTP_HMAC_KEY'): Bu
     if (b.length !== 32) throw new Error(`${name} must be 32 bytes (base64)`);
     return b;
   }
-  if (env.isProduction) throw new Error(`${name} is required in production`);
+  if (env.isHosted) throw new Error(`${name} is required outside local development`);
   // Local development only: derived, non-secret keys so synthetic data works out of the box.
   return createHash('sha256').update(`gwv-local-dev:${name}`).digest();
 }

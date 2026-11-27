@@ -2,6 +2,16 @@
 
 Spec §8. Owner: security lead. Review quarterly and after every incident.
 
+## 0. Private preview (hosted, demo data only)
+
+A password-protected copy of the site for partners and internal review. It is **not** a launch: no real customers, no sales.
+
+* `GWV_ENV=preview`: real keys are required (no derived dev keys), `/dev` and on-screen sign-up codes are off, cookies are `Secure`, HSTS is on, search engines are blocked and the demo banner stays visible. **Customer sign-up is closed**, so no real names or phone numbers are collected.
+* `PREVIEW_PASSWORD`: `proxy.ts` requires HTTP Basic credentials with this password (any user name) on every request, including photos.
+* Data: `npm run db:seed:preview` (from the operator's machine) applies the migrations to the Supabase project, creates one login role per service and seeds the same demo as local: inventory **without serial numbers**, synthetic customers, demo watches through the real publication gates. It then uploads the approved derivatives of published watches to the public bucket `gwv-media` as `<opaque key>/<variant>.webp`, and writes the deployment variables to `.data/preview-env.json`. Inputs come from `.env.preview.local`: the session-pooler owner URL, the project URL and the service-role key, which is used only by this script for the upload and is never deployed. Secrets go to `.data/preview-secrets.json`; nothing secret is printed.
+* Back-office test accounts for the preview are written to `.data/preview-credentials.json`.
+* The deployment receives only the `DATABASE_URL_GW_*` service URLs (transaction pooler), the three keys, `PREVIEW_PASSWORD`, `GWV_MEDIA_BASE_URL`, `GWV_ENV` and `GWV_DB_DRIVER`. It gets no owner URL and no `service_role` key.
+
 ## 1. Deployment topology (Supabase + Next.js host)
 
 1. Create a Supabase project in the region chosen after legal review of cross-border transfer (spec §8.9/§8.12).

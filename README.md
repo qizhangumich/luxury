@@ -66,6 +66,10 @@ npm run typecheck
 * Specifications are decoded only from the brand's published reference-code key. Unknown tokens stay undecoded. Collection attribution shows its confidence. No condition, warranty, box/papers or "authorised" claims.
 * Photos are real; derivatives never alter the watch; every image needs human QA before publication.
 
+## Private preview (hosted)
+
+Password-protected Vercel + Supabase deployment with demo data and synthetic customers only; customer sign-up is closed. Set-up and data handling: [docs/runbook.md §0](docs/runbook.md).
+
 ## Production
 
 See [docs/runbook.md](docs/runbook.md): Supabase project, per-service DB logins (`DATABASE_URL_GW_*`), KMS-backed keys, separate AI worker deployment, media buckets, WhatsApp templates, monitoring. Go-live is gated by [docs/backlog-and-go-live.md](docs/backlog-and-go-live.md), including legal review in each GCC market. This codebase is an engineering implementation of the specification, not a certification of legal compliance.

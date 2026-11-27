@@ -13,7 +13,7 @@ const ADMIN = 'gwv_a';
 
 export async function setCustomerSession(token: string) {
   (await cookies()).set(CUSTOMER, token, {
-    httpOnly: true, secure: env.isProduction, sameSite: 'lax', path: '/', maxAge: 14 * 24 * 3600,
+    httpOnly: true, secure: env.isHosted, sameSite: 'lax', path: '/', maxAge: 14 * 24 * 3600,
   });
 }
 export async function customerSessionHash(): Promise<Buffer | null> {
@@ -26,7 +26,7 @@ export async function clearCustomerSession() {
 
 export async function setAdminSession(token: string) {
   (await cookies()).set(ADMIN, token, {
-    httpOnly: true, secure: env.isProduction, sameSite: 'strict', path: '/', maxAge: 8 * 3600,
+    httpOnly: true, secure: env.isHosted, sameSite: 'strict', path: '/', maxAge: 8 * 3600,
   });
 }
 export async function adminSessionHash(): Promise<Buffer | null> {

@@ -10,7 +10,7 @@ const en = {
   tagline: 'A private club for verified Franck Muller timepieces',
   nav: { home: 'Home', drop: 'Daily Drop', watches: 'Collection', how: 'How it works', mine: 'My reservations', privacy: 'Privacy' },
   langSwitch: 'العربية',
-  demoBanner: 'Local demonstration environment: synthetic customers only. Demo-approved prices are placeholders, not verified offers.',
+  demoBanner: 'Demonstration environment: synthetic customers only. Demo-approved prices are placeholders, not verified offers.',
   independent: 'Independent reseller. Not an authorised Franck Muller dealer and not affiliated with the brand.',
   announce: 'The 2.8 Daily Drop · every evening at 20:00 Gulf time',
   ui: {
@@ -90,6 +90,7 @@ const en = {
     errors: {
       phone: 'Enter a valid WhatsApp number for the selected country.', name: 'Enter your name.', terms: 'Please accept the terms.',
       rate_limited: 'Too many attempts. Please try again later.', invalid_code: 'That code is not valid or has expired.', generic: 'Something went wrong. Please try again.',
+      preview_closed: 'This is a private preview: membership sign-up is closed.',
     } as Record<string, string>,
   },
   watches: {
@@ -140,7 +141,7 @@ const ar: Dict = {
   tagline: 'نادٍ خاص لساعات فرانك مولر الموثَّقة',
   nav: { home: 'الرئيسية', drop: 'عرض اليوم', watches: 'المجموعة', how: 'كيف يعمل', mine: 'حجوزاتي', privacy: 'الخصوصية' },
   langSwitch: 'English',
-  demoBanner: 'بيئة عرض تجريبية محلية: عملاء افتراضيون فقط. الأسعار المعتمدة تجريبياً هي قيم مؤقتة وليست عروضاً موثَّقة.',
+  demoBanner: 'بيئة عرض تجريبية: عملاء افتراضيون فقط. الأسعار المعتمدة تجريبياً هي قيم مؤقتة وليست عروضاً موثَّقة.',
   independent: 'بائع مستقل. لسنا وكيلاً معتمداً لفرانك مولر ولا نرتبط بالعلامة التجارية.',
   announce: 'عرض اليوم 2.8 · كل مساء الساعة 20:00 بتوقيت الخليج',
   ui: {
@@ -220,6 +221,7 @@ const ar: Dict = {
     errors: {
       phone: 'أدخل رقم واتساب صحيحاً للدولة المختارة.', name: 'أدخل اسمك.', terms: 'يرجى الموافقة على الشروط.',
       rate_limited: 'محاولات كثيرة. حاول لاحقاً.', invalid_code: 'الرمز غير صحيح أو منتهي الصلاحية.', generic: 'حدث خطأ. حاول مرة أخرى.',
+      preview_closed: 'هذه معاينة خاصة: التسجيل في العضوية مغلق حالياً.',
     },
   },
   watches: {

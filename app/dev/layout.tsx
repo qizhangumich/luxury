@@ -9,7 +9,7 @@ export const metadata = { title: 'Dev tools · Gulf Watch Vault', robots: { inde
 
 /** Local development tools. Hard 404 in production. */
 export default function DevLayout({ children }: { children: React.ReactNode }) {
-  if (env.isProduction) notFound();
+  if (env.isHosted) notFound();
   return (
     <html lang="en" className={inter.variable}>
       <body className="theme-light">
