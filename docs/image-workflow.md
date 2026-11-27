@@ -36,8 +36,9 @@ Every watch is presented the same way: background removed, upright, same case si
 | Edge clean-up | Closed-form foreground estimation (pymatting) un-mixes edge pixels from the old backdrop (no green or grey halo). | It does not touch interior pixels. |
 | Straightening | An elongated, fully visible watch tilted 3–35° is rotated upright. The direction is verified so the result is vertical. | Rotation is the only geometric change. |
 | Light | One global levels stretch on the watch's luminance, applied identically to R, G and B (gain ≤ 1.25), then a global unsharp mask. | No white balance, no local retouching, and the gold tone is unchanged. |
-| Framing | Case width = 50 % of frame width, case centre at 47 % height. A strap cut off in the original dissolves into the frame edge. A tight crop of the case is fitted and flagged `partial_view`. | — |
+| Framing | Case width = 50 % of frame width. The case itself (not the bounding box, so a crown or strap stub cannot pull it) is centred horizontally, with its centre at 47 % height. A strap cut off in the original dissolves with a soft fade where it ends; it is never pulled to the frame edge, which would push the case off-centre when the other strap is invisible in the source. A tight crop of the case is fitted and flagged `partial_view`. | — |
 | Shadow | A soft shadow is derived from the watch's own silhouette. | — |
+| Clipping paths (manual) | When the model counts a tag, bag or loose sleeve as part of the watch, a retoucher draws a clipping path for that source photo in `../gwv-restricted/images/studio/overrides.json`. It has `erase` / `keep` polygons and an `include` polygon for strap pixels the model missed, in percent of the photo. Rows get the flag `manual_clipping_path_verify_edges`. | A path only chooses which original pixels are kept. It cannot remove anything lying *on* the watch (a string across the strap, film over the case); those stay visible and flagged. |
 
 Outputs per row: `tile.webp` / `thumb.webp` (RGBA cut-outs; the site draws the identical backdrop in CSS, `--tile`) and `square.webp` / `studio.webp` (opaque studio images for social cards, structured data and messaging).
 
@@ -50,7 +51,7 @@ Automatic QA flags (written to `image_manifest.json` → `studio.flags` and carr
 
 The QA sheet `studio_sheet.html` (restricted) shows each original next to its studio image. The publication gate is unchanged: nothing is public until a person sets `image_qa = approved` after comparing the original and the derivative in the back office.
 
-Plastic sleeves physically covering a watch, and straps that the model leaves out on black-on-black photos, cannot be fixed without inventing pixels. Those rows need real photography; they are not repainted.
+Plastic film lying directly over a case, and straps that are invisible in the source (black on black, white on white), cannot be fixed without inventing pixels. The parts of a sleeve, bag or tag that stick out past the watch are clipped off. What lies over the watch stays visible and is flagged (`clear_film_over_case_visible`, `string_over_strap_visible`), and real photography remains the proper fix.
 
 ## What is never published
 

@@ -28,6 +28,18 @@ For every unique source photo:
   7. Shadow        - a soft contact shadow is derived from the watch's own
                      silhouette.
 
+Clipping paths: where the model counts a tag, bag or loose sleeve as part of
+the watch, a retoucher-style clipping path can be supplied per source photo in
+<images>/studio/overrides.json (restricted). Paths only decide which original
+pixels are kept; they never add or repaint any:
+
+  { "<sha12>": { "include": [...],                   # watch pixels the model missed (optional)
+                 "keep":  [[[x%, y%], ...], ...],   # polygons to keep (optional)
+                 "erase": [[[x%, y%], ...], ...],   # polygons to drop (optional)
+                 "flags": ["..."], "note": "why" } }
+
+Coordinates are percentages of the source photo's width and height.
+
 Nothing inside the watch is generated, repainted, retouched or locally edited:
 dial, numerals, hands, case, gold tone, diamonds, logo, strap and markings come
 from the original pixels. Every output still needs human visual QA in the back
@@ -36,6 +48,7 @@ office before publication.
 Outputs (restricted until approved - never commit):
 
   <images>/studio/masks/<sha12>.png        cached soft masks
+  <images>/studio/overrides.json           optional manual clipping paths (input)
   <images>/derivatives/<inv>/tile.webp     1200x1500 RGBA cut-out (site uses a CSS backdrop)
   <images>/derivatives/<inv>/thumb.webp    480x600  RGBA cut-out
   <images>/derivatives/<inv>/square.webp   1200x1200 opaque studio image (social / structured data)
@@ -87,6 +100,31 @@ PROCESS_NOTE = (
 
 
 # ----------------------------------------------------------------------------- mask
+
+def load_overrides(root: Path) -> dict:
+    p = root / "studio" / "overrides.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def polygon_mask(shape: tuple[int, int], polys: list) -> np.ndarray:
+    """Anti-aliased 0..1 mask of percentage polygons (drawn at 4x, area-downsampled)."""
+    h, w = shape
+    big = np.zeros((h * 4, w * 4), np.uint8)
+    for poly in polys:
+        pts = np.array([[x / 100 * w * 4, y / 100 * h * 4] for x, y in poly], np.int32)
+        cv2.fillPoly(big, [pts], 255)
+    return cv2.resize(big, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+
+
+def apply_clipping_path(alpha: np.ndarray, ov: dict) -> np.ndarray:
+    if ov.get("include"):
+        alpha = np.maximum(alpha, polygon_mask(alpha.shape, ov["include"]))
+    if ov.get("keep"):
+        alpha = alpha * polygon_mask(alpha.shape, ov["keep"])
+    if ov.get("erase"):
+        alpha = alpha * (1.0 - polygon_mask(alpha.shape, ov["erase"]))
+    return alpha
+
 
 def soft_mask(session, img: Image.Image, cache: Path) -> np.ndarray:
     if cache.exists():
@@ -283,20 +321,24 @@ def rotate(arr: np.ndarray, deg: float, border) -> np.ndarray:
     return cv2.warpAffine(arr, m, (nw, nh), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=border)
 
 
-def case_metrics(alpha: np.ndarray) -> tuple[float, float, tuple[int, int, int, int]]:
-    """Case width (robust widest rows) and the case's vertical centre."""
+def case_metrics(alpha: np.ndarray) -> tuple[float, float, float, tuple[int, int, int, int]]:
+    """Case width (robust widest rows), the case's vertical centre and its
+    horizontal midline (median row midpoint, so a crown does not pull it)."""
     a = alpha > 0.5
     ys, xs = np.nonzero(a)
     y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     widths = np.zeros(a.shape[0])
+    mids = np.zeros(a.shape[0])
     for y in range(y0, y1 + 1):
         row = np.nonzero(a[y])[0]
         if len(row):
             widths[y] = row[-1] - row[0] + 1
+            mids[y] = (row[0] + row[-1]) / 2
     wmax = np.percentile(widths[y0:y1 + 1], 97)
     rows = np.nonzero(widths >= 0.9 * wmax)[0]
     centre = float(np.median(rows)) if len(rows) else (y0 + y1) / 2
-    return float(wmax), centre, (int(x0), int(y0), int(x1), int(y1))
+    cx = float(np.median(mids[rows])) if len(rows) else (x0 + x1) / 2
+    return float(wmax), centre, cx, (int(x0), int(y0), int(x1), int(y1))
 
 
 # ----------------------------------------------------------------------------- tone
@@ -321,7 +363,7 @@ def place(fg: np.ndarray, alpha: np.ndarray, contact: dict, frame=FRAME) -> tupl
     """Return an RGBA float frame with the watch at the standard scale/position."""
     W, H = frame
     cut = {k: v > 0.04 for k, v in contact.items()}
-    case_w, case_cy, (x0, y0, x1, y1) = case_metrics(alpha)
+    case_w, case_cy, case_cx, (x0, y0, x1, y1) = case_metrics(alpha)
     partial = cut["left"] or cut["right"]
     obj_h, obj_w = y1 - y0 + 1, x1 - x0 + 1
     if partial:
@@ -364,16 +406,14 @@ def place(fg: np.ndarray, alpha: np.ndarray, contact: dict, frame=FRAME) -> tupl
     if mode == "partial_view":
         ox, oy = (W - nw) // 2, (H - nh) // 2
     else:
-        ox = int(round(W / 2 - ((x0 + x1) / 2 - xx0) * s))
+        ox = int(round(W / 2 - (case_cx - xx0) * s))
         oy = int(round(CASE_CENTRE_Y * H - (case_cy - yy0) * s))
         if mode == "full_watch":
             oy = min(max(oy, int(0.05 * H)), H - nh - int(0.07 * H))
-        if cut["top"]:
-            oy = min(oy, 0) if oy > 0 else oy  # cut top end reaches the frame edge
-            if oy > 0:
-                oy = 0
-        if cut["bottom"] and oy + nh < H:
-            oy = H - nh if not cut["top"] else oy
+        # cut strap ends are NOT pulled to the frame edge: that pushed the case
+        # off-centre whenever the opposite strap was invisible in the source
+        # (white on white, black on black). The case always sits on the optical
+        # centre and a cut end simply dissolves where it ends.
     out = np.zeros((H, W, 4), np.float32)
     sx0, sy0 = max(0, -ox), max(0, -oy)
     dx0, dy0 = max(0, ox), max(0, oy)
@@ -444,7 +484,7 @@ def save(arr: np.ndarray, path: Path, size=None, alpha=True, quality=90):
 
 # ----------------------------------------------------------------------------- pipeline
 
-def process(session, src: Path, cache: Path) -> tuple[np.ndarray, dict]:
+def process(session, src: Path, cache: Path, override: dict | None = None) -> tuple[np.ndarray, dict]:
     img = Image.open(src).convert("RGB")
     # tiny photos: segment on a Lanczos upscale so the mask edge is not blocky
     if min(img.size) < 500:
@@ -452,6 +492,8 @@ def process(session, src: Path, cache: Path) -> tuple[np.ndarray, dict]:
         img = img.resize((int(img.width * f), int(img.height * f)), Image.LANCZOS)
     rgb = np.asarray(img, dtype=np.float32) / 255.0
     alpha = soft_mask(session, img, cache)
+    if override:
+        alpha = apply_clipping_path(alpha, override)
     alpha, removed, objects = isolate_main_object(alpha)
     alpha, tags = remove_tags(rgb, alpha)
     if tags:
@@ -459,6 +501,9 @@ def process(session, src: Path, cache: Path) -> tuple[np.ndarray, dict]:
         removed = max(removed, removed2)
     contact = edge_contact(alpha)
     flags = []
+    if override:
+        flags.append("manual_clipping_path_verify_edges")
+        flags.extend(override.get("flags", []))
     if tags:
         flags.append("hang_tag_removed_verify_no_label_text")
     if qr_present(rgb, alpha):
@@ -502,6 +547,7 @@ def process(session, src: Path, cache: Path) -> tuple[np.ndarray, dict]:
         "uncertain_edge_ratio": round(edge_soft, 3),
         "solidity": round(sol, 3),
         "tone": tone,
+        "clipping_path": (override or {}).get("note"),
         "flags": flags,
         "processing": PROCESS_NOTE,
     }
@@ -522,6 +568,7 @@ def main() -> int:
     only = {int(x) for x in args.only.split(",")} if args.only else None
     todo = [r for r in records if (only is None or r["inventory_no"] in only)]
 
+    overrides = load_overrides(root)
     session = new_session(MODEL)
     done: dict[str, tuple[Path, dict]] = {}
     t0 = time.time()
@@ -535,7 +582,7 @@ def main() -> int:
                 (out_dir / name).parent.mkdir(parents=True, exist_ok=True)
                 (out_dir / name).write_bytes((first_dir / name).read_bytes())
         else:
-            framed, meta = process(session, root / r["image"]["source_file"], root / "studio" / "masks" / f"{sha[:12]}.png")
+            framed, meta = process(session, root / r["image"]["source_file"], root / "studio" / "masks" / f"{sha[:12]}.png", overrides.get(sha[:12]))
             shadowed = with_shadow(framed)
             save(shadowed, out_dir / "tile.webp")
             save(shadowed, out_dir / "thumb.webp", size=THUMB)
