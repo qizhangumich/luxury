@@ -133,12 +133,15 @@ async function main() {
           ['sales@preview.gwv', 'Preview Sales Rep', ['sales_rep']],
         ],
         withSerials: false,
+        demoLabel: 'PREVIEW DEMO',
       });
     }
 
     // 4. photos of published watches -> public bucket <key>/<variant>.webp
     const base = local.SUPABASE_URL.replace(/\/+$/, '');
-    const auth = { Authorization: `Bearer ${local.SUPABASE_SERVICE_ROLE_KEY}`, apikey: local.SUPABASE_SERVICE_ROLE_KEY };
+    // legacy service_role JWTs go in both headers; new sb_secret_ keys only in `apikey` (the gateway mints the JWT)
+    const key = local.SUPABASE_SERVICE_ROLE_KEY;
+    const auth: Record<string, string> = key.startsWith('sb_secret_') ? { apikey: key } : { Authorization: `Bearer ${key}`, apikey: key };
     const mk = await fetch(`${base}/storage/v1/bucket`, {
       method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true, allowed_mime_types: ['image/webp'], file_size_limit: 5_000_000 }),

@@ -36,6 +36,7 @@ async function main() {
       ['sales@gwv.local', 'Local Sales Rep', ['sales_rep']],
     ],
     withSerials: true,
+    demoLabel: 'LOCAL DEMO',
   });
 }
 

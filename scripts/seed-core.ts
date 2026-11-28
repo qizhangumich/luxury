@@ -26,6 +26,8 @@ export interface SeedOptions {
   staff: Array<[string, string, string[]]>;
   /** false for hosted previews: serial numbers stay on the operator's machine */
   withSerials: boolean;
+  /** prefix shown on demo price evidence, e.g. "LOCAL DEMO" or "PREVIEW DEMO" */
+  demoLabel: string;
 }
 
 export async function seedAll(d: Db, o: SeedOptions) {
@@ -102,11 +104,11 @@ export async function seedAll(d: Db, o: SeedOptions) {
   }
   console.log(`synthetic customers: ${customerIds.length} (phones +9715000000xx etc. are fictitious)`);
 
-  if (demoCount > 0) await demo(d, demoCount, customerIds, o.staff[0][0]);
+  if (demoCount > 0) await demo(d, demoCount, customerIds, o.staff[0][0], o.demoLabel);
   console.log('seed done.');
 }
 
-async function demo(d: Db, count: number, customerIds: string[], ownerEmail: string) {
+async function demo(d: Db, count: number, customerIds: string[], ownerEmail: string, label: string) {
   // An owner MFA session created directly (local only) so the real API gates are exercised.
   const { hash } = newToken();
   await d.owner((q) => q.query(
@@ -127,11 +129,11 @@ async function demo(d: Db, count: number, customerIds: string[], ownerEmail: str
   const published: string[] = [];
   for (const c of picked) {
     await d.as('gw_inventory', (q) => q.query('select api_inventory.update_checks($1,$2,$3,$4,$5,$6,$7)',
-      [hash, c.item_id, true, true, true, 'approved', 'LOCAL DEMO: checks set by seed script, not a real review']));
+      [hash, c.item_id, true, true, true, 'approved', `${label}: checks set by seed script, not a real review`]));
     const [appr] = await d.as('gw_pricing', (q) => q.query<{ status: string }>(
       'select * from api_pricing.approve_reference_price($1,$2,$3,$4,$5,$6,$7)',
       [hash, c.item_id, c.source_retail_hkd, 'HKD', c.evidence_urls[0],
-        'LOCAL DEMO ONLY — supplier list price from source inventory, not a verified MSRP', 'demo']));
+        `${label} ONLY — supplier list price from source inventory, not a verified MSRP`, 'demo']));
     if (appr.status !== 'approved') { console.log(`  skip ${c.reference}: ${appr.status}`); continue; }
     const tier = EVIDENCE_TIER_LABEL[c.evidence_tier] ?? EVIDENCE_TIER_LABEL.D;
     const [{ id }] = await d.as('gw_inventory', (q) => q.query<{ id: string }>(
